@@ -7,45 +7,38 @@ import pro.sky.telegrambot.model.NotificationTask;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class NotificationTaskMapper {
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
-
-    /**
-     * Разделяет строку на сообщение и дату
-     * Формат: "сообщение 2024-01-15T18:30:00"
-     */
-    public NotificationTask toEntity(NotificationTaskRequestDto dto, Long chatId) {
+    public static NotificationTask toEntity(NotificationTaskRequestDto dto, Long chatId) {
         if (dto == null || dto.getMessageWithDate() == null) {
             return null;
         }
 
         String messageWithDate = dto.getMessageWithDate().trim();
-        NotificationTask task = new NotificationTask();
-        task.setChatId(chatId);
 
-        String[] parts = messageWithDate.split("(\\d{2}\\.\\d{2}\\.\\d{4}\\s\\d{2}:\\d{2})(\\s+)(.+)");
+        Pattern pattern = Pattern.compile("(\\d{2}\\.\\d{2}\\.\\d{4}\\s\\d{2}:\\d{2})(\\s+)(.+)");
+        Matcher matcher = pattern.matcher(messageWithDate);
 
-        if (parts.length == 2) {
-            task.setMessage(parts[0].trim());
-            try {
-                LocalDateTime date = LocalDateTime.parse(parts[1].trim(), DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
-                task.setDate(date);
-            } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException("Неверный формат даты. Используйте: ГГГГ-ММ-ДДTЧЧ:мм:сс");
-            }
+        if (matcher.matches()) {
+            String dateString = matcher.group(1);
+            String message = matcher.group(3);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+            LocalDateTime date = LocalDateTime.parse(dateString, formatter);
+            NotificationTask task = new NotificationTask();
+            task.setChatId(chatId);
+            task.setDate(date);
+            task.setMessage(message);
+            return task;
         } else {
-            throw new IllegalArgumentException(
-                    "Неверный формат. Используйте: 'сообщение 2024-01-15T18:30:00'"
-            );
+            System.out.println("Неверный формат!");
+            return null;
         }
-
-        return task;
     }
 
-    public NotificationTaskResponseDto toDto(NotificationTask task) {
+    public static NotificationTaskResponseDto toDto(NotificationTask task) {
         if (task == null) {
             return null;
         }

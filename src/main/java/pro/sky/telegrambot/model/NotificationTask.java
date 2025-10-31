@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "notification_tasks")
+@Table(name = "notification_task")
 public class NotificationTask {
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
